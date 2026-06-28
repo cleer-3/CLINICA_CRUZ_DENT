@@ -1,0 +1,232 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Agendar Cita — Admin Dental Sonrisa{% endblock %}
+{% block topbar_title %}Agendar nueva cita{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <div class="admin-back-bar">
+    <a href="{{ url_for('admin_appointments') }}" class="admin-back-link">← Volver a citas</a>
+  </div>
+
+  <form method="POST" action="{{ url_for('admin_create_appointment') }}" id="admin-appt-form">
+
+    <div class="admin-schedule-grid">
+
+      <!-- ── Paso 1: Seleccionar paciente ───────────────────── -->
+      <div class="admin-card schedule-step-card">
+        <div class="schedule-step-header">
+          <div class="schedule-step-num">1</div>
+          <h2 class="admin-card-title">Seleccionar paciente</h2>
+        </div>
+        <div class="schedule-step-body">
+          <div class="filter-group" style="width:100%; margin-bottom:14px;">
+            <label class="filter-label">Buscar por nombre o DNI</label>
+            <input type="text" id="patient-search" class="filter-input" style="width:100%;"
+                   placeholder="Escribe para buscar..." autocomplete="off" />
+          </div>
+
+          <div class="patient-list" id="patient-list">
+            {% for p in pacientes %}
+            <label class="patient-option" for="pat-{{ p.id }}">
+              <input type="radio" name="patient_id" id="pat-{{ p.id }}"
+                     value="{{ p.id }}" required />
+              <div class="patient-option-card">
+                <div class="patient-avatar-sm">{{ p.nombre[0] }}{{ p.apellido[0] }}</div>
+                <div class="patient-option-info">
+                  <p class="patient-option-name">{{ p.nombre }} {{ p.apellido }}</p>
+                  <p class="patient-option-sub">DNI: {{ p.dni }} &nbsp;·&nbsp; {{ p.correo }}</p>
+                </div>
+                <span class="patient-option-check">✓</span>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Paso 2: Seleccionar doctor ─────────────────────── -->
+      <div class="admin-card schedule-step-card">
+        <div class="schedule-step-header">
+          <div class="schedule-step-num">2</div>
+          <h2 class="admin-card-title">Seleccionar doctor</h2>
+        </div>
+        <div class="schedule-step-body">
+          <div class="doctors-grid-admin">
+            {% for doctor in doctores %}
+            <label class="doctor-option-admin" for="adoc-{{ doctor.id }}">
+              <input type="radio" name="doctor_id" id="adoc-{{ doctor.id }}"
+                     value="{{ doctor.id }}" required
+                     onchange="loadAdminSlots({{ doctor.id }})" />
+              <div class="doctor-option-card-admin">
+                <div class="doctor-avatar-admin">
+                  {{ doctor.nombre.split()[1][0] if doctor.nombre.split()|length > 1 else doctor.nombre[0] }}
+                </div>
+                <p class="doctor-option-name">{{ doctor.nombre }}</p>
+                <p class="doctor-option-spec">{{ doctor.especialidad }}</p>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.admin-schedule-grid -->
+
+    <!-- ── Paso 3: Seleccionar horario ──────────────────────── -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <div class="schedule-step-num">3</div>
+        <h2 class="admin-card-title">Seleccionar fecha y hora</h2>
+      </div>
+      <div class="schedule-step-body">
+        <div id="admin-slots-loading" class="admin-slots-hint">
+          Selecciona un doctor para ver los horarios disponibles.
+        </div>
+        <div id="admin-slots-empty" class="admin-slots-hint hidden">
+          No hay horarios disponibles para este doctor.
+        </div>
+        <div id="admin-slots-spinner" class="admin-slots-hint hidden">
+          <div class="admin-spinner"></div> Cargando horarios...
+        </div>
+        <div id="admin-slots-container"></div>
+        <input type="hidden" name="slot_id" id="admin-slot-id" value="" />
+      </div>
+    </div>
+
+    <!-- ── Paso 4: Notas y confirmación ─────────────────────── -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <div class="schedule-step-num">4</div>
+        <h2 class="admin-card-title">Notas y confirmación</h2>
+      </div>
+      <div class="schedule-step-body">
+
+        <div class="filter-group" style="margin-bottom:20px;">
+          <label class="filter-label">Notas adicionales (opcional)</label>
+          <textarea name="notas" class="filter-input admin-textarea"
+                    placeholder="Motivo de consulta, indicaciones especiales..."
+                    rows="3"></textarea>
+        </div>
+
+        <!-- Resumen -->
+        <div class="admin-confirm-summary" id="admin-confirm-summary">
+          <p class="admin-confirm-placeholder">Completa los pasos anteriores para ver el resumen</p>
+        </div>
+
+        <div class="admin-action-buttons" style="margin-top:20px;">
+          <button type="submit" class="btn-admin btn-admin-primary btn-lg" id="admin-submit-btn" disabled>
+            Agendar cita
+          </button>
+          <a href="{{ url_for('admin_appointments') }}" class="btn-admin btn-admin-outline btn-lg">
+            Cancelar
+          </a>
+        </div>
+        <p class="email-notice-admin">El paciente recibirá un correo de confirmación al agendar.</p>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Buscador de pacientes ──────────────────────────────────
+document.getElementById('patient-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.patient-option').forEach(opt => {
+    const text = opt.querySelector('.patient-option-name').textContent.toLowerCase()
+               + opt.querySelector('.patient-option-sub').textContent.toLowerCase();
+    opt.style.display = text.includes(q) ? '' : 'none';
+  });
+});
+
+// ── Cargar slots por doctor (AJAX) ────────────────────────
+function loadAdminSlots(doctorId) {
+  const container = document.getElementById('admin-slots-container');
+  const hint      = document.getElementById('admin-slots-loading');
+  const empty     = document.getElementById('admin-slots-empty');
+  const spinner   = document.getElementById('admin-slots-spinner');
+  const slotInput = document.getElementById('admin-slot-id');
+
+  container.innerHTML = '';
+  slotInput.value = '';
+  hint.classList.add('hidden');
+  empty.classList.add('hidden');
+  spinner.classList.remove('hidden');
+  resetAdminSummary();
+
+  fetch(`/api/slots?doctor_id=${doctorId}`)
+    .then(r => r.json())
+    .then(data => {
+      spinner.classList.add('hidden');
+      if (!data.length) { empty.classList.remove('hidden'); return; }
+      data.forEach(day => {
+        const div = document.createElement('div');
+        div.className = 'slot-day-admin';
+        div.innerHTML = `<p class="slot-date-label-admin">${day.dia_semana} ${day.fecha_display}</p>
+          <div class="slots-row-admin">${day.horas.map(h =>
+            `<button type="button" class="slot-btn-admin"
+              data-slot="${h.slot_id}" data-hora="${h.hora_display}"
+              data-fecha="${day.dia_semana} ${day.fecha_display}"
+              onclick="selectAdminSlot(this)">${h.hora_display}</button>`
+          ).join('')}</div>`;
+        container.appendChild(div);
+      });
+    })
+    .catch(() => {
+      spinner.classList.add('hidden');
+      container.innerHTML = '<p style="color:#f43f5e;padding:12px;">Error al cargar horarios.</p>';
+    });
+}
+
+// ── Seleccionar slot ───────────────────────────────────────
+function selectAdminSlot(btn) {
+  document.querySelectorAll('.slot-btn-admin').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('admin-slot-id').value = btn.dataset.slot;
+  updateSummary();
+}
+
+// ── Actualizar resumen ─────────────────────────────────────
+function updateSummary() {
+  const patientEl = document.querySelector('input[name="patient_id"]:checked');
+  const doctorEl  = document.querySelector('input[name="doctor_id"]:checked');
+  const slotEl    = document.querySelector('.slot-btn-admin.selected');
+
+  if (!patientEl || !doctorEl || !slotEl) {
+    document.getElementById('admin-submit-btn').disabled = true;
+    return;
+  }
+
+  const patientName = patientEl.closest('.patient-option')
+    .querySelector('.patient-option-name').textContent;
+  const patientSub  = patientEl.closest('.patient-option')
+    .querySelector('.patient-option-sub').textContent;
+  const doctorName  = doctorEl.closest('.doctor-option-admin')
+    .querySelector('.doctor-option-name').textContent;
+  const hora  = slotEl.dataset.hora;
+  const fecha = slotEl.dataset.fecha;
+
+  document.getElementById('admin-confirm-summary').innerHTML = `
+    <div class="summary-row-admin"><span>Paciente</span><strong>${patientName}</strong></div>
+    <div class="summary-row-admin"><span>${patientSub}</span></div>
+    <div class="summary-row-admin"><span>Doctor</span><strong>${doctorName}</strong></div>
+    <div class="summary-row-admin"><span>Fecha</span><strong>${fecha}</strong></div>
+    <div class="summary-row-admin"><span>Hora</span><strong>${hora}</strong></div>
+  `;
+  document.getElementById('admin-submit-btn').disabled = false;
+}
+
+function resetAdminSummary() {
+  document.getElementById('admin-confirm-summary').innerHTML =
+    '<p class="admin-confirm-placeholder">Completa los pasos anteriores para ver el resumen</p>';
+  document.getElementById('admin-submit-btn').disabled = true;
+}
+
+// ── Escuchar cambio de paciente / doctor para actualizar resumen ──
+document.querySelectorAll('input[name="patient_id"], input[name="doctor_id"]')
+  .forEach(r => r.addEventListener('change', updateSummary));
+</script>
+{% endblock %}

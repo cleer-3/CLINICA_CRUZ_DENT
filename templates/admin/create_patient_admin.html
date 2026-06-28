@@ -1,0 +1,165 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Nuevo Paciente — Admin Dental Sonrisa{% endblock %}
+{% block topbar_title %}Registrar Nuevo Paciente{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <div class="admin-back-bar">
+    <a href="{{ url_for('admin_patients') }}" class="admin-back-link">← Volver a pacientes</a>
+  </div>
+
+  <div class="admin-schedule-grid">
+
+    <!-- Datos personales -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <span class="schedule-step-num">1</span>
+        <h2 class="admin-card-title">Datos personales</h2>
+      </div>
+      <div class="schedule-step-body">
+        <form method="POST" action="{{ url_for('admin_create_patient') }}" id="create-patient-form">
+
+          <div class="form-field">
+            <label class="filter-label">Tipo y N° de documento *</label>
+            <div class="doc-type-row">
+              <select name="tipo_documento" id="tipo_documento" class="filter-select" style="min-width:130px;">
+                <option value="DNI" selected>DNI</option>
+                <option value="C.E.">C.E.</option>
+                <option value="Pasaporte">Pasaporte</option>
+              </select>
+              <input type="text" name="dni" id="dni" class="filter-input" style="flex:1;"
+                     placeholder="N° de documento" required maxlength="20" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="nombre" class="filter-label">Nombre(s) *</label>
+            <input type="text" name="nombre" id="nombre" class="filter-input" style="width:100%;"
+                   placeholder="Ej: Juan Carlos" required maxlength="80" />
+          </div>
+
+          <div class="form-field">
+            <label for="apellido" class="filter-label">Apellido(s) *</label>
+            <input type="text" name="apellido" id="apellido" class="filter-input" style="width:100%;"
+                   placeholder="Ej: Garcia Lopez" required maxlength="80" />
+          </div>
+
+          <div class="form-field">
+            <label for="correo" class="filter-label">Correo electronico *</label>
+            <input type="email" name="correo" id="correo" class="filter-input" style="width:100%;"
+                   placeholder="Ej: juan@correo.com" required maxlength="120" />
+          </div>
+
+          <div class="form-field">
+            <label for="celular" class="filter-label">Celular</label>
+            <input type="text" name="celular" id="celular" class="filter-input" style="width:100%;"
+                   placeholder="Ej: 987654321" maxlength="20" />
+          </div>
+
+          <div class="form-field">
+            <label for="direccion" class="filter-label">Direccion</label>
+            <input type="text" name="direccion" id="direccion" class="filter-input" style="width:100%;"
+                   placeholder="Ej: Av. Principal 123, Lima" maxlength="200" />
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Contrasena y resumen -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <span class="schedule-step-num">2</span>
+        <h2 class="admin-card-title">Contrasena de acceso</h2>
+      </div>
+      <div class="schedule-step-body">
+
+        <div class="form-field">
+          <label for="password" class="filter-label">Contrasena *</label>
+          <input type="password" name="password" id="password" form="create-patient-form"
+                 class="filter-input" style="width:100%;"
+                 placeholder="Minimo 6 caracteres" required minlength="6" />
+          <p class="form-hint">Esta sera la contrasena con la que el paciente inicie sesion.</p>
+        </div>
+
+        <div class="form-field">
+          <label for="password_confirm" class="filter-label">Confirmar contrasena *</label>
+          <input type="password" id="password_confirm" class="filter-input" style="width:100%;"
+                 placeholder="Repite la contrasena" required minlength="6" />
+        </div>
+
+        <!-- Resumen visual -->
+        <div class="admin-confirm-summary" id="patient-summary">
+          <p class="admin-confirm-placeholder" id="summary-placeholder">
+            Completa los datos del paciente para ver el resumen aqui.
+          </p>
+          <div id="summary-content" style="display:none;">
+            <div class="summary-row-admin"><span>Documento</span><strong id="sum-dni">—</strong></div>
+            <div class="summary-row-admin"><span>Nombre</span><strong id="sum-nombre">—</strong></div>
+            <div class="summary-row-admin"><span>Correo</span><strong id="sum-correo">—</strong></div>
+            <div class="summary-row-admin"><span>Celular</span><strong id="sum-celular">—</strong></div>
+            <div class="summary-row-admin"><span>Direccion</span><strong id="sum-direccion">—</strong></div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="submit" form="create-patient-form" class="btn-admin btn-admin-success btn-lg"
+                  style="width:100%;" id="btn-submit" onclick="return validateForm()">
+            ✅ Registrar paciente
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Live summary update
+const fields = ['dni', 'nombre', 'apellido', 'correo', 'celular', 'direccion'];
+fields.forEach(f => {
+  const el = document.getElementById(f);
+  if (el) el.addEventListener('input', updateSummary);
+});
+document.getElementById('tipo_documento').addEventListener('change', updateSummary);
+
+function updateSummary() {
+  const tipoDoc = document.getElementById('tipo_documento').value;
+  const dni = document.getElementById('dni').value.trim();
+  const nombre = document.getElementById('nombre').value.trim();
+  const apellido = document.getElementById('apellido').value.trim();
+  const correo = document.getElementById('correo').value.trim();
+  const celular = document.getElementById('celular').value.trim();
+  const direccion = document.getElementById('direccion').value.trim();
+
+  const hasDatos = dni || nombre || correo;
+  document.getElementById('summary-placeholder').style.display = hasDatos ? 'none' : 'block';
+  document.getElementById('summary-content').style.display = hasDatos ? 'block' : 'none';
+
+  document.getElementById('sum-dni').textContent = dni ? `${tipoDoc}: ${dni}` : '—';
+  document.getElementById('sum-nombre').textContent = (nombre && apellido) ? `${nombre} ${apellido}` : (nombre || '—');
+  document.getElementById('sum-correo').textContent = correo || '—';
+  document.getElementById('sum-celular').textContent = celular || '—';
+  document.getElementById('sum-direccion').textContent = direccion || '—';
+}
+
+function validateForm() {
+  const pw = document.getElementById('password').value;
+  const pwc = document.getElementById('password_confirm').value;
+  if (pw !== pwc) {
+    alert('Las contrasenas no coinciden.');
+    return false;
+  }
+  if (pw.length < 6) {
+    alert('La contrasena debe tener al menos 6 caracteres.');
+    return false;
+  }
+  return true;
+}
+</script>
+{% endblock %}

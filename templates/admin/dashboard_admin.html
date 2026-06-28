@@ -1,0 +1,118 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard Admin — Dental Sonrisa{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon">📅</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.total }}</p>
+        <p class="kpi-label">Total de citas</p>
+      </div>
+    </div>
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.programadas }}</p>
+        <p class="kpi-label">Programadas</p>
+      </div>
+    </div>
+    <div class="kpi-card kpi-red">
+      <div class="kpi-icon">❌</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.canceladas }}</p>
+        <p class="kpi-label">Canceladas</p>
+      </div>
+    </div>
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.pacientes }}</p>
+        <p class="kpi-label">Pacientes</p>
+      </div>
+    </div>
+    <div class="kpi-card kpi-teal">
+      <div class="kpi-icon">🏥</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.hoy }}</p>
+        <p class="kpi-label">Citas hoy</p>
+      </div>
+    </div>
+    <div class="kpi-card kpi-orange">
+      <div class="kpi-icon">🩺</div>
+      <div class="kpi-body">
+        <p class="kpi-number">{{ stats.completadas }}</p>
+        <p class="kpi-label">Completadas</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botones de acción rápida -->
+  <div class="admin-actions-bar">
+    <a href="{{ url_for('admin_create_appointment') }}" class="btn-admin btn-admin-success">
+      ➕ Agendar nueva cita
+    </a>
+    <a href="{{ url_for('admin_appointments') }}" class="btn-admin btn-admin-primary">
+      Ver todas las citas →
+    </a>
+    <a href="{{ url_for('admin_export_csv') }}" class="btn-admin btn-admin-success">
+      Exportar CSV
+    </a>
+    <form method="POST" action="{{ url_for('admin_sync_firebase') }}" style="display:inline;">
+      <button type="submit" class="btn-admin btn-admin-firebase"
+              {% if not firebase_ok %}disabled title="Firebase no conectado"{% endif %}>
+        🔥 Sincronizar Firebase
+      </button>
+    </form>
+  </div>
+
+
+  <!-- Tabla de citas recientes -->
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">Citas recientes</h2>
+      <a href="{{ url_for('admin_appointments') }}" class="admin-link-all">Ver todas →</a>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Paciente</th>
+            <th>DNI</th>
+            <th>Doctor</th>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cita in citas_recientes %}
+          <tr>
+            <td class="td-id">{{ cita.id }}</td>
+            <td>{{ cita.patient.nombre }} {{ cita.patient.apellido }}</td>
+            <td class="td-mono">{{ cita.patient.dni }}</td>
+            <td>{{ cita.doctor.nombre }}</td>
+            <td>{{ cita.fecha.strftime('%d/%m/%Y') }}</td>
+            <td>{{ cita.hora.strftime('%I:%M %p') }}</td>
+            <td><span class="badge badge-{{ cita.estado }}">{{ cita.estado.capitalize() }}</span></td>
+            <td>
+              <a href="{{ url_for('admin_appointment_detail', cita_id=cita.id) }}"
+                 class="btn-table btn-table-view">Ver</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="td-empty">No hay citas registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

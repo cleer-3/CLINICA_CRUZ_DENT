@@ -1,0 +1,81 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Pacientes — Admin Dental Sonrisa{% endblock %}
+{% block topbar_title %}Pacientes{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <!-- Buscador -->
+  <div class="admin-card admin-filters-card">
+    <form method="GET" class="filters-form">
+      <div class="filter-group" style="flex:1;">
+        <label class="filter-label">Buscar</label>
+        <input type="text" name="q" class="filter-input" placeholder="Nombre, DNI o correo..."
+               value="{{ q }}" />
+      </div>
+      <button type="submit" class="btn-admin btn-admin-primary">Buscar</button>
+      <a href="{{ url_for('admin_patients') }}" class="btn-admin btn-admin-outline">Limpiar</a>
+    </form>
+  </div>
+
+  <!-- Tabla de pacientes -->
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">{{ pacientes|length }} paciente(s)</h2>
+      <a href="{{ url_for('admin_create_patient') }}" class="btn-admin btn-admin-success btn-sm">
+        ➕ Nuevo paciente
+      </a>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nombre completo</th>
+            <th>Tipo Doc.</th>
+            <th>N° Doc.</th>
+            <th>Correo</th>
+            <th>Celular</th>
+            <th>Direccion</th>
+            <th>Citas</th>
+            <th>Registrado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pacientes %}
+          <tr>
+            <td class="td-id">{{ p.id }}</td>
+            <td class="td-bold">{{ p.nombre }} {{ p.apellido }}</td>
+            <td><span class="badge badge-doc">{{ p.tipo_documento }}</span></td>
+            <td class="td-mono">{{ p.dni }}</td>
+            <td class="td-small">{{ p.correo }}</td>
+            <td>{{ p.celular or '—' }}</td>
+            <td class="td-small">{{ p.direccion or '—' }}</td>
+            <td>
+              <a href="{{ url_for('admin_appointments') }}?q={{ p.dni }}"
+                 class="badge badge-programada" style="cursor:pointer;">
+                {{ p.appointments|length }}
+              </a>
+            </td>
+            <td class="td-small">{{ p.created_at.strftime('%d/%m/%Y') if p.created_at else '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin_delete_patient', patient_id=p.id) }}"
+                    style="display:inline;">
+                <button type="submit" class="btn-table btn-table-delete"
+                        onclick="return confirm('⚠️ ATENCION: Se eliminara al paciente {{ p.nombre }} {{ p.apellido }} y TODAS sus citas ({{ p.appointments|length }}). Esta accion no se puede deshacer. ¿Continuar?')">
+                  🗑️ Eliminar
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10" class="td-empty">No se encontraron pacientes.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

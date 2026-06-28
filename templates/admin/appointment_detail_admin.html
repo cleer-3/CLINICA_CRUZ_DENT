@@ -1,0 +1,119 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Detalle de Cita #{{ cita.id }} — Admin{% endblock %}
+{% block topbar_title %}Detalle de Cita #{{ cita.id }}{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <div class="admin-back-bar">
+    <a href="{{ url_for('admin_appointments') }}" class="admin-back-link">← Volver a citas</a>
+    <span class="badge badge-{{ cita.estado }} badge-lg">{{ cita.estado.capitalize() }}</span>
+  </div>
+
+  <div class="admin-detail-grid">
+
+    <!-- Info del paciente -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <h2 class="admin-card-title">Paciente</h2>
+      </div>
+      <div class="detail-info-list">
+        <div class="detail-row"><span class="detail-label">Nombre</span><span>{{ cita.patient.nombre }} {{ cita.patient.apellido }}</span></div>
+        <div class="detail-row"><span class="detail-label">DNI</span><span class="td-mono">{{ cita.patient.dni }}</span></div>
+        <div class="detail-row"><span class="detail-label">Correo</span><span>{{ cita.patient.correo }}</span></div>
+        <div class="detail-row"><span class="detail-label">Celular</span><span>{{ cita.patient.celular or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-label">Direccion</span><span>{{ cita.patient.direccion or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-label">Registrado</span><span>{{ cita.patient.created_at.strftime('%d/%m/%Y') if cita.patient.created_at else '—' }}</span></div>
+      </div>
+    </div>
+
+    <!-- Info de la cita -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <h2 class="admin-card-title">Cita</h2>
+      </div>
+      <div class="detail-info-list">
+        <div class="detail-row"><span class="detail-label">Doctor</span><span class="td-bold">{{ cita.doctor.nombre }}</span></div>
+        <div class="detail-row"><span class="detail-label">Especialidad</span><span>{{ cita.doctor.especialidad }}</span></div>
+        <div class="detail-row"><span class="detail-label">Fecha</span><span>{{ cita.fecha.strftime('%A %d de %B, %Y').capitalize() }}</span></div>
+        <div class="detail-row"><span class="detail-label">Hora</span><span>{{ cita.hora.strftime('%I:%M %p') }}</span></div>
+        <div class="detail-row"><span class="detail-label">Clinica</span><span>{{ clinic.nombre if clinic else '—' }}</span></div>
+        <div class="detail-row"><span class="detail-label">Direccion</span><span>{{ clinic.direccion if clinic else '—' }}</span></div>
+        <div class="detail-row"><span class="detail-label">Agendada el</span><span>{{ cita.created_at.strftime('%d/%m/%Y %H:%M') if cita.created_at else '—' }}</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Acciones admin -->
+  {% if cita.estado == 'programada' %}
+  <div class="admin-card admin-actions-card">
+    <h2 class="admin-card-title" style="margin-bottom:16px;">Acciones</h2>
+    <div class="admin-action-buttons">
+
+      <form method="POST" action="{{ url_for('admin_complete_appointment', cita_id=cita.id) }}">
+        <button type="submit" class="btn-admin btn-admin-success btn-lg"
+                onclick="return confirm('Marcar como completada?')">
+          Marcar como completada
+        </button>
+      </form>
+
+      <a href="{{ url_for('admin_reschedule_appointment', cita_id=cita.id) }}"
+         class="btn-admin btn-admin-warning btn-lg">
+        🔄 Reagendar cita
+      </a>
+
+      <form method="POST" action="{{ url_for('admin_cancel_appointment', cita_id=cita.id) }}">
+        <button type="submit" class="btn-admin btn-admin-danger btn-lg"
+                onclick="return confirm('Cancelar esta cita? Se notificara al paciente.')">
+          Cancelar cita
+        </button>
+      </form>
+
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Eliminar registro de cita (requiere contrasena especial) -->
+  <div class="admin-card admin-actions-card delete-record-section">
+    <h2 class="admin-card-title" style="margin-bottom:6px;">⚠️ Zona de peligro</h2>
+    <p class="delete-record-hint">Eliminar permanentemente el registro de esta cita. Esta accion requiere una contrasena especial y no se puede deshacer.</p>
+    <button type="button" class="btn-admin btn-admin-danger" id="btn-open-delete-modal"
+            onclick="document.getElementById('delete-modal').classList.add('modal-visible')">
+      🗑️ Eliminar registro de cita
+    </button>
+  </div>
+
+</div>
+
+<!-- Modal: contrasena especial para eliminar cita -->
+<div class="delete-modal-overlay" id="delete-modal">
+  <div class="delete-modal">
+    <div class="delete-modal-header">
+      <span class="delete-modal-icon">🔐</span>
+      <h3 class="delete-modal-title">Confirmar eliminacion</h3>
+    </div>
+    <p class="delete-modal-text">
+      Estas a punto de eliminar permanentemente el registro de la <strong>Cita #{{ cita.id }}</strong>.
+      Esta accion no se puede deshacer. Ingresa la contrasena especial de administrador para continuar.
+    </p>
+    <form method="POST" action="{{ url_for('admin_delete_appointment', cita_id=cita.id) }}" id="delete-form">
+      <div class="delete-modal-field">
+        <label for="delete_password" class="filter-label">Contrasena especial</label>
+        <input type="password" name="delete_password" id="delete_password"
+               class="filter-input" placeholder="Ingresa la contrasena..." required
+               autocomplete="off" style="width:100%;" />
+      </div>
+      <div class="delete-modal-actions">
+        <button type="button" class="btn-admin btn-admin-outline"
+                onclick="document.getElementById('delete-modal').classList.remove('modal-visible'); document.getElementById('delete_password').value='';">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-admin btn-admin-danger">
+          🗑️ Confirmar eliminacion
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

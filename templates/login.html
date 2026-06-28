@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Iniciar Sesión — Clínica Dental Sonrisa{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <!-- Logo / Branding -->
+    <div class="auth-header">
+      <div class="auth-logo">🦷</div>
+      <h1 class="auth-title">CRUZ DENT</h1>
+      <p class="auth-subtitle">Bienvenido</p>
+    </div>
+
+    <!-- Formulario de login -->
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form" id="login-form" novalidate>
+      <div class="form-group">
+        <label for="identifier" class="form-label">DNI o Correo electrónico</label>
+        <div class="input-wrapper">
+          <span class="input-icon">👤</span>
+          <input type="text" id="identifier" name="identifier" class="form-input"
+            placeholder="Ej: 12345678 o correo@email.com" autocomplete="username" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Contraseña</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="password" name="password" class="form-input" placeholder="Tu contraseña"
+            autocomplete="current-password" required />
+          <button type="button" class="input-toggle-pw" id="toggle-pw" aria-label="Mostrar contraseña">👁</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+        Ingresar
+      </button>
+    </form>
+
+    <!-- Acceso admin -->
+    <div class="auth-admin-hint">
+      <span class="admin-hint-icon">🔐</span>
+      <span>Administrador: ingresa con tu usuario y contraseña de admin</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

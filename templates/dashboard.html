@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Panel Principal — Dental Sonrisa{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <!-- Saludo -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Hola, {{ current_user.nombre }} 👋</h1>
+      <p class="page-subtitle">Bienvenido a tu panel de citas</p>
+    </div>
+    <div class="header-date">
+      <span class="date-badge">{{ today.strftime('%d/%m/%Y') }}</span>
+    </div>
+  </div>
+
+  <!-- Tarjetas resumen -->
+  <div class="stats-grid">
+    <div class="stat-card stat-card-blue">
+      <span class="stat-icon">📅</span>
+      <div>
+        <p class="stat-number">{{ total }}</p>
+        <p class="stat-label">Citas programadas</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card-green">
+      <span class="stat-icon">🏥</span>
+      <div>
+        <p class="stat-label" style="font-size:0.8rem;">{{ clinic.nombre if clinic else 'Clínica Sonrisa' }}</p>
+        <p class="stat-label" style="font-size:0.75rem; opacity:0.8;">{{ clinic.horario if clinic else '' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Próximas citas -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">Próximas citas</h2>
+      <a href="{{ url_for('appointments') }}" class="link-all">Ver todas →</a>
+    </div>
+
+    {% if citas %}
+      <div class="appointments-list">
+        {% for cita in citas %}
+          <a href="{{ url_for('appointment_detail', cita_id=cita.id) }}" class="appointment-card">
+            <div class="appt-date-badge">
+              <span class="appt-day">{{ cita.fecha.strftime('%d') }}</span>
+              <span class="appt-month">{{ cita.fecha.strftime('%b').upper() }}</span>
+            </div>
+            <div class="appt-info">
+              <p class="appt-doctor">{{ cita.doctor.nombre }}</p>
+              <p class="appt-specialty">{{ cita.doctor.especialidad }}</p>
+              <p class="appt-time">🕐 {{ cita.hora.strftime('%I:%M %p') }}</p>
+            </div>
+            <div class="appt-status">
+              <span class="badge badge-{{ cita.estado }}">{{ cita.estado.capitalize() }}</span>
+              <span class="appt-arrow">›</span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-icon">📭</p>
+        <p class="empty-text">No tienes citas programadas próximamente.</p>
+        <p class="empty-sub">Comunícate con la clínica para agendar una cita.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Info de la clínica -->
+  {% if clinic %}
+  <section class="section">
+    <h2 class="section-title">Nuestra clínica</h2>
+    <div class="clinic-card">
+      <div class="clinic-row">
+        <span class="clinic-icon">📍</span>
+        <span>{{ clinic.direccion }}</span>
+      </div>
+      <div class="clinic-row">
+        <span class="clinic-icon">📞</span>
+        <span>{{ clinic.telefono }}</span>
+      </div>
+      <div class="clinic-row">
+        <span class="clinic-icon">🕐</span>
+        <span>{{ clinic.horario }}</span>
+      </div>
+      <div class="clinic-row">
+        <span class="clinic-icon">✉️</span>
+        <span>{{ clinic.email }}</span>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}

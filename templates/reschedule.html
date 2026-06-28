@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Reagendar Cita — Dental Sonrisa{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <div class="page-header">
+    <a href="{{ url_for('appointment_detail', cita_id=cita.id) }}" class="back-link">← Volver al detalle</a>
+  </div>
+
+  <h1 class="page-title">Reagendar Cita</h1>
+  <p class="page-subtitle">Cita actual: {{ cita.doctor.nombre }} — {{ cita.fecha.strftime('%d/%m/%Y') }} {{ cita.hora.strftime('%I:%M %p') }}</p>
+
+  <form method="POST" id="reschedule-form">
+
+    <!-- Paso 1: Elegir doctor -->
+    <div class="reschedule-step">
+      <div class="step-badge">1</div>
+      <div class="step-content">
+        <h2 class="step-title">Selecciona el doctor</h2>
+        <div class="doctors-grid" id="doctors-grid">
+          {% for doctor in doctors %}
+          <label class="doctor-option" for="doc-{{ doctor.id }}">
+            <input type="radio" name="doctor_id" id="doc-{{ doctor.id }}"
+                   value="{{ doctor.id }}"
+                   {% if doctor.id == cita.doctor_id %}checked{% endif %}
+                   onchange="loadSlots({{ doctor.id }})" />
+            <div class="doctor-option-card">
+              <div class="doctor-avatar">{{ doctor.nombre[4] if doctor.nombre.startswith('Dr') else doctor.nombre[0] }}</div>
+              <p class="doctor-name">{{ doctor.nombre }}</p>
+              <p class="doctor-specialty">{{ doctor.especialidad }}</p>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Paso 2: Elegir fecha y hora -->
+    <div class="reschedule-step" id="step-2">
+      <div class="step-badge">2</div>
+      <div class="step-content">
+        <h2 class="step-title">Selecciona fecha y hora</h2>
+
+        <div id="slots-loading" class="loading-state hidden">
+          <div class="spinner"></div>
+          <p>Cargando horarios disponibles…</p>
+        </div>
+
+        <div id="slots-empty" class="empty-state hidden">
+          <p class="empty-icon">😔</p>
+          <p class="empty-text">No hay horarios disponibles para este doctor.</p>
+        </div>
+
+        <div id="slots-container"></div>
+
+        <input type="hidden" name="slot_id" id="selected-slot-id" value="" />
+      </div>
+    </div>
+
+    <!-- Paso 3: Confirmar -->
+    <div class="reschedule-step" id="step-3">
+      <div class="step-badge">3</div>
+      <div class="step-content">
+        <h2 class="step-title">Confirmar reagendamiento</h2>
+        <div class="confirm-summary" id="confirm-summary">
+          <p class="confirm-placeholder">← Selecciona un horario para ver el resumen</p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="confirm-btn" disabled>
+          ✅ Confirmar nueva cita
+        </button>
+        <p class="email-notice">📧 Recibirás un correo de confirmación al reagendar.</p>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const currentDoctorId = {{ cita.doctor_id }};
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadSlots(currentDoctorId);
+});
+
+function loadSlots(doctorId) {
+  const container = document.getElementById('slots-container');
+  const loading = document.getElementById('slots-loading');
+  const empty = document.getElementById('slots-empty');
+  const confirmBtn = document.getElementById('confirm-btn');
+  const slotInput = document.getElementById('selected-slot-id');
+
+  container.innerHTML = '';
+  slotInput.value = '';
+  confirmBtn.disabled = true;
+  resetConfirmSummary();
+
+  loading.classList.remove('hidden');
+  empty.classList.add('hidden');
+
+  fetch(`/api/slots?doctor_id=${doctorId}`)
+    .then(r => r.json())
+    .then(data => {
+      loading.classList.add('hidden');
+      if (!data.length) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      data.forEach(day => {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'slot-day';
+        dayDiv.innerHTML = `<p class="slot-date-label">${day.dia_semana} ${day.fecha_display}</p>
+          <div class="slots-row">${day.horas.map(h =>
+            `<button type="button" class="slot-btn" data-slot="${h.slot_id}"
+                     data-hora="${h.hora_display}" data-fecha="${day.dia_semana} ${day.fecha_display}"
+                     onclick="selectSlot(this)">${h.hora_display}</button>`
+          ).join('')}</div>`;
+        container.appendChild(dayDiv);
+      });
+    })
+    .catch(() => {
+      loading.classList.add('hidden');
+      container.innerHTML = '<p class="error-text">Error al cargar horarios. Intenta de nuevo.</p>';
+    });
+}
+
+function selectSlot(btn) {
+  // Quitar selección anterior
+  document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  const slotId = btn.dataset.slot;
+  const hora = btn.dataset.hora;
+  const fecha = btn.dataset.fecha;
+
+  document.getElementById('selected-slot-id').value = slotId;
+  document.getElementById('confirm-btn').disabled = false;
+
+  // Mostrar resumen
+  const doctorName = document.querySelector('input[name="doctor_id"]:checked')
+    ?.closest('.doctor-option')?.querySelector('.doctor-name')?.textContent || '';
+  document.getElementById('confirm-summary').innerHTML = `
+    <div class="summary-row"><span>👨‍⚕️ Doctor</span><strong>${doctorName}</strong></div>
+    <div class="summary-row"><span>📅 Fecha</span><strong>${fecha}</strong></div>
+    <div class="summary-row"><span>🕐 Hora</span><strong>${hora}</strong></div>
+  `;
+}
+
+function resetConfirmSummary() {
+  document.getElementById('confirm-summary').innerHTML =
+    '<p class="confirm-placeholder">← Selecciona un horario para ver el resumen</p>';
+  document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+}
+</script>
+{% endblock %}

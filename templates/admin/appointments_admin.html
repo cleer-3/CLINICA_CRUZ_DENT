@@ -1,0 +1,94 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Todas las Citas — Admin Dental Sonrisa{% endblock %}
+{% block topbar_title %}Todas las Citas{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <!-- Filtros -->
+  <div class="admin-card admin-filters-card">
+    <form method="GET" action="{{ url_for('admin_appointments') }}" class="filters-form">
+      <div class="filter-group">
+        <label class="filter-label">Estado</label>
+        <select name="estado" class="filter-select" onchange="this.form.submit()">
+          <option value="">Todos</option>
+          <option value="programada" {% if filtro_estado=='programada' %}selected{% endif %}>Programadas</option>
+          <option value="cancelada"  {% if filtro_estado=='cancelada'  %}selected{% endif %}>Canceladas</option>
+          <option value="completada" {% if filtro_estado=='completada' %}selected{% endif %}>Completadas</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Doctor</label>
+        <select name="doctor_id" class="filter-select" onchange="this.form.submit()">
+          <option value="">Todos</option>
+          {% for doc in doctores %}
+          <option value="{{ doc.id }}" {% if filtro_doctor==doc.id|string %}selected{% endif %}>
+            {{ doc.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Buscar paciente</label>
+        <input type="text" name="q" class="filter-input" placeholder="Nombre o DNI..."
+               value="{{ filtro_q }}" />
+      </div>
+      <button type="submit" class="btn-admin btn-admin-primary">Filtrar</button>
+      <a href="{{ url_for('admin_appointments') }}" class="btn-admin btn-admin-outline">Limpiar</a>
+    </form>
+  </div>
+
+  <!-- Tabla -->
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">{{ citas|length }} cita(s) encontrada(s)</h2>
+      <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('admin_create_appointment') }}" class="btn-admin btn-admin-success btn-sm">
+          ➕ Nueva cita
+        </a>
+        <a href="{{ url_for('admin_export_csv') }}{% if filtro_estado %}?estado={{ filtro_estado }}{% endif %}"
+           class="btn-admin btn-admin-success btn-sm">Exportar CSV</a>
+      </div>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Paciente</th>
+            <th>DNI</th>
+            <th>Correo</th>
+            <th>Doctor</th>
+            <th>Especialidad</th>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cita in citas %}
+          <tr class="tr-{{ cita.estado }}">
+            <td class="td-id">{{ cita.id }}</td>
+            <td class="td-bold">{{ cita.patient.nombre }} {{ cita.patient.apellido }}</td>
+            <td class="td-mono">{{ cita.patient.dni }}</td>
+            <td class="td-small">{{ cita.patient.correo }}</td>
+            <td>{{ cita.doctor.nombre }}</td>
+            <td class="td-small">{{ cita.doctor.especialidad }}</td>
+            <td>{{ cita.fecha.strftime('%d/%m/%Y') }}</td>
+            <td>{{ cita.hora.strftime('%I:%M %p') }}</td>
+            <td><span class="badge badge-{{ cita.estado }}">{{ cita.estado.capitalize() }}</span></td>
+            <td>
+              <a href="{{ url_for('admin_appointment_detail', cita_id=cita.id) }}"
+                 class="btn-table btn-table-view">Ver</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10" class="td-empty">No se encontraron citas con estos filtros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

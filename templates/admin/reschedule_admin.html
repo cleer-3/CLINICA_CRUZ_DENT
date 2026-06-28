@@ -1,0 +1,192 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Reagendar Cita #{{ cita.id }} — Admin{% endblock %}
+{% block topbar_title %}Reagendar Cita #{{ cita.id }}{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+
+  <div class="admin-back-bar">
+    <a href="{{ url_for('admin_appointment_detail', cita_id=cita.id) }}" class="admin-back-link">← Volver al detalle</a>
+    <span class="badge badge-programada badge-lg">Programada</span>
+  </div>
+
+  <!-- Info actual de la cita -->
+  <div class="admin-card" style="margin-bottom:20px;">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">📋 Cita actual</h2>
+    </div>
+    <div class="detail-info-list">
+      <div class="detail-row"><span class="detail-label">Paciente</span><span class="td-bold">{{ cita.patient.nombre }} {{ cita.patient.apellido }}</span></div>
+      <div class="detail-row"><span class="detail-label">DNI</span><span class="td-mono">{{ cita.patient.dni }}</span></div>
+      <div class="detail-row"><span class="detail-label">Doctor</span><span class="td-bold">{{ cita.doctor.nombre }}</span></div>
+      <div class="detail-row"><span class="detail-label">Especialidad</span><span>{{ cita.doctor.especialidad }}</span></div>
+      <div class="detail-row"><span class="detail-label">Fecha</span><span>{{ cita.fecha.strftime('%d/%m/%Y') }}</span></div>
+      <div class="detail-row"><span class="detail-label">Hora</span><span>{{ cita.hora.strftime('%I:%M %p') }}</span></div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('admin_reschedule_appointment', cita_id=cita.id) }}" id="admin-reschedule-form">
+
+    <!-- Paso 1: Seleccionar doctor -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <div class="schedule-step-num">1</div>
+        <h2 class="admin-card-title">Seleccionar nuevo doctor</h2>
+      </div>
+      <div class="schedule-step-body">
+        <div class="doctors-grid-admin">
+          {% for doctor in doctors %}
+          <label class="doctor-option-admin" for="rdoc-{{ doctor.id }}">
+            <input type="radio" name="doctor_id" id="rdoc-{{ doctor.id }}"
+                   value="{{ doctor.id }}" required
+                   {% if doctor.id == cita.doctor_id %}checked{% endif %}
+                   onchange="loadRescheduleSlots({{ doctor.id }})" />
+            <div class="doctor-option-card-admin">
+              <div class="doctor-avatar-admin">
+                {{ doctor.nombre.split()[1][0] if doctor.nombre.split()|length > 1 else doctor.nombre[0] }}
+              </div>
+              <p class="doctor-option-name">{{ doctor.nombre }}</p>
+              <p class="doctor-option-spec">{{ doctor.especialidad }}</p>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Paso 2: Seleccionar fecha y hora -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <div class="schedule-step-num">2</div>
+        <h2 class="admin-card-title">Seleccionar nueva fecha y hora</h2>
+      </div>
+      <div class="schedule-step-body">
+        <div id="reschedule-slots-loading" class="admin-slots-hint hidden">
+          Selecciona un doctor para ver los horarios disponibles.
+        </div>
+        <div id="reschedule-slots-empty" class="admin-slots-hint hidden">
+          No hay horarios disponibles para este doctor.
+        </div>
+        <div id="reschedule-slots-spinner" class="admin-slots-hint hidden">
+          <div class="admin-spinner"></div> Cargando horarios...
+        </div>
+        <div id="reschedule-slots-container"></div>
+        <input type="hidden" name="slot_id" id="reschedule-slot-id" value="" />
+      </div>
+    </div>
+
+    <!-- Paso 3: Confirmar reagendamiento -->
+    <div class="admin-card schedule-step-card">
+      <div class="schedule-step-header">
+        <div class="schedule-step-num">3</div>
+        <h2 class="admin-card-title">Confirmar reagendamiento</h2>
+      </div>
+      <div class="schedule-step-body">
+
+        <div class="admin-confirm-summary" id="reschedule-confirm-summary">
+          <p class="admin-confirm-placeholder">Selecciona un nuevo horario para ver el resumen</p>
+        </div>
+
+        <div class="admin-action-buttons" style="margin-top:20px;">
+          <button type="submit" class="btn-admin btn-admin-primary btn-lg" id="reschedule-submit-btn" disabled>
+            🔄 Confirmar reagendamiento
+          </button>
+          <a href="{{ url_for('admin_appointment_detail', cita_id=cita.id) }}" class="btn-admin btn-admin-outline btn-lg">
+            Cancelar
+          </a>
+        </div>
+        <p class="email-notice-admin">📧 El paciente recibirá un correo de confirmación al reagendar.</p>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const currentDoctorId = {{ cita.doctor_id }};
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadRescheduleSlots(currentDoctorId);
+});
+
+function loadRescheduleSlots(doctorId) {
+  const container = document.getElementById('reschedule-slots-container');
+  const hint      = document.getElementById('reschedule-slots-loading');
+  const empty     = document.getElementById('reschedule-slots-empty');
+  const spinner   = document.getElementById('reschedule-slots-spinner');
+  const slotInput = document.getElementById('reschedule-slot-id');
+
+  container.innerHTML = '';
+  slotInput.value = '';
+  hint.classList.add('hidden');
+  empty.classList.add('hidden');
+  spinner.classList.remove('hidden');
+  resetRescheduleSummary();
+
+  fetch(`/api/slots?doctor_id=${doctorId}`)
+    .then(r => r.json())
+    .then(data => {
+      spinner.classList.add('hidden');
+      if (!data.length) { empty.classList.remove('hidden'); return; }
+      data.forEach(day => {
+        const div = document.createElement('div');
+        div.className = 'slot-day-admin';
+        div.innerHTML = `<p class="slot-date-label-admin">${day.dia_semana} ${day.fecha_display}</p>
+          <div class="slots-row-admin">${day.horas.map(h =>
+            `<button type="button" class="slot-btn-admin"
+              data-slot="${h.slot_id}" data-hora="${h.hora_display}"
+              data-fecha="${day.dia_semana} ${day.fecha_display}"
+              onclick="selectRescheduleSlot(this)">${h.hora_display}</button>`
+          ).join('')}</div>`;
+        container.appendChild(div);
+      });
+    })
+    .catch(() => {
+      spinner.classList.add('hidden');
+      container.innerHTML = '<p style="color:#f43f5e;padding:12px;">Error al cargar horarios.</p>';
+    });
+}
+
+function selectRescheduleSlot(btn) {
+  document.querySelectorAll('.slot-btn-admin').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('reschedule-slot-id').value = btn.dataset.slot;
+  updateRescheduleSummary();
+}
+
+function updateRescheduleSummary() {
+  const doctorEl = document.querySelector('input[name="doctor_id"]:checked');
+  const slotEl   = document.querySelector('.slot-btn-admin.selected');
+
+  if (!doctorEl || !slotEl) {
+    document.getElementById('reschedule-submit-btn').disabled = true;
+    return;
+  }
+
+  const doctorName = doctorEl.closest('.doctor-option-admin')
+    .querySelector('.doctor-option-name').textContent;
+  const hora  = slotEl.dataset.hora;
+  const fecha = slotEl.dataset.fecha;
+
+  document.getElementById('reschedule-confirm-summary').innerHTML = `
+    <div class="summary-row-admin"><span>Paciente</span><strong>{{ cita.patient.nombre }} {{ cita.patient.apellido }}</strong></div>
+    <div class="summary-row-admin"><span>Nuevo Doctor</span><strong>${doctorName}</strong></div>
+    <div class="summary-row-admin"><span>Nueva Fecha</span><strong>${fecha}</strong></div>
+    <div class="summary-row-admin"><span>Nueva Hora</span><strong>${hora}</strong></div>
+  `;
+  document.getElementById('reschedule-submit-btn').disabled = false;
+}
+
+function resetRescheduleSummary() {
+  document.getElementById('reschedule-confirm-summary').innerHTML =
+    '<p class="admin-confirm-placeholder">Selecciona un nuevo horario para ver el resumen</p>';
+  document.getElementById('reschedule-submit-btn').disabled = true;
+}
+
+// Update summary when doctor changes
+document.querySelectorAll('input[name="doctor_id"]')
+  .forEach(r => r.addEventListener('change', updateRescheduleSummary));
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Detalle de Cita — Dental Sonrisa{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <div class="page-header">
+    <a href="{{ url_for('appointments') }}" class="back-link">← Volver a mis citas</a>
+    <span class="badge badge-{{ cita.estado }}">{{ cita.estado.capitalize() }}</span>
+  </div>
+
+  <!-- Tarjeta principal de la cita -->
+  <div class="detail-card">
+    <div class="detail-header">
+      <div class="detail-date-big">
+        <span class="detail-day">{{ cita.fecha.strftime('%d') }}</span>
+        <div>
+          <p class="detail-month-year">{{ cita.fecha.strftime('%B %Y').capitalize() }}</p>
+          <p class="detail-weekday">{{ ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][cita.fecha.weekday()] }}</p>
+        </div>
+      </div>
+      <div class="detail-time">
+        <span class="time-big">{{ cita.hora.strftime('%I:%M') }}</span>
+        <span class="time-ampm">{{ cita.hora.strftime('%p') }}</span>
+      </div>
+    </div>
+
+    <div class="detail-divider"></div>
+
+    <!-- Doctor -->
+    <div class="detail-section">
+      <h2 class="detail-section-title">Doctor asignado</h2>
+      <div class="detail-doctor-card">
+        <div class="doctor-avatar">{{ cita.doctor.nombre[4] if cita.doctor.nombre.startswith('Dr') else cita.doctor.nombre[0] }}</div>
+        <div>
+          <p class="doctor-name">{{ cita.doctor.nombre }}</p>
+          <p class="doctor-specialty">{{ cita.doctor.especialidad }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clínica -->
+    {% if clinic %}
+    <div class="detail-section">
+      <h2 class="detail-section-title">Lugar de atención</h2>
+      <div class="clinic-info-box">
+        <p class="clinic-name-bold">{{ clinic.nombre }}</p>
+        <div class="clinic-row"><span>📍</span> {{ clinic.direccion }}</div>
+        <div class="clinic-row"><span>📞</span> {{ clinic.telefono }}</div>
+        <div class="clinic-row"><span>🕐</span> {{ clinic.horario }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Acciones -->
+  {% if cita.estado == 'programada' %}
+  <div class="action-buttons">
+    <a href="{{ url_for('reschedule_appointment', cita_id=cita.id) }}" class="btn btn-primary btn-full">
+      📅 Reagendar cita
+    </a>
+    <form method="POST" action="{{ url_for('cancel_appointment', cita_id=cita.id) }}" id="cancel-form">
+      <button type="button" class="btn btn-danger btn-full" id="cancel-btn"
+              onclick="confirmCancel()">
+        ✕ Cancelar cita
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmCancel() {
+  if (confirm('¿Estás seguro de que deseas cancelar esta cita?\nSe enviará un correo de confirmación.')) {
+    document.getElementById('cancel-form').submit();
+  }
+}
+</script>
+{% endblock %}

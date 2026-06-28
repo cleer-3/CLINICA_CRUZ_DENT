@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Clínica Dental Sonrisa{% endblock %}</title>
+  <meta name="description" content="Sistema de agendamiento de citas odontológicas — Clínica Dental Sonrisa" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<!-- ── Navbar ── -->
+<header class="navbar" id="main-navbar">
+  <div class="navbar-brand">
+    <span class="brand-icon">🦷</span>
+    <span class="brand-name">CRUZ DENT</span>
+  </div>
+  <nav class="navbar-menu" id="navbar-menu">
+    <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <span class="nav-icon">🏠</span><span>Inicio</span>
+    </a>
+    <a href="{{ url_for('appointments') }}" class="nav-link {% if request.endpoint in ['appointments','appointment_detail','reschedule_appointment'] %}active{% endif %}">
+      <span class="nav-icon">📅</span><span>Mis Citas</span>
+    </a>
+    <a href="{{ url_for('profile') }}" class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}">
+      <span class="nav-icon">👤</span><span>Perfil</span>
+    </a>
+    <a href="{{ url_for('logout') }}" class="nav-link nav-link-logout">
+      <span class="nav-icon">🚪</span><span>Salir</span>
+    </a>
+  </nav>
+</header>
+{% endif %}
+
+<!-- ── Flash messages ── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flash-container">
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">
+          <span>{{ message }}</span>
+          <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ── Main content ── -->
+<main class="main-content {% if current_user.is_authenticated %}has-navbar{% endif %}">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ── Bottom nav (mobile) ── -->
+{% if current_user.is_authenticated %}
+<nav class="bottom-nav" id="bottom-nav">
+  <a href="{{ url_for('dashboard') }}" class="bottom-nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+    <span>🏠</span><small>Inicio</small>
+  </a>
+  <a href="{{ url_for('appointments') }}" class="bottom-nav-item {% if request.endpoint in ['appointments','appointment_detail','reschedule_appointment'] %}active{% endif %}">
+    <span>📅</span><small>Citas</small>
+  </a>
+  <a href="{{ url_for('profile') }}" class="bottom-nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+    <span>👤</span><small>Perfil</small>
+  </a>
+  <a href="{{ url_for('logout') }}" class="bottom-nav-item">
+    <span>🚪</span><small>Salir</small>
+  </a>
+</nav>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

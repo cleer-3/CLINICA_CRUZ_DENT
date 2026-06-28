@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cita Confirmada — Clínica Dental Sonrisa</title>
+</head>
+<body style="margin:0;padding:0;background:#f0f9ff;font-family:Inter,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9ff;padding:32px 16px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);">
+
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0ea5e9,#10b981);padding:32px;text-align:center;">
+            <p style="margin:0;font-size:40px;">🦷</p>
+            <h1 style="margin:8px 0 4px;color:#ffffff;font-size:22px;font-weight:700;">Clínica CRUZ DENT</h1>
+            <p style="margin:0;color:rgba(255,255,255,0.85);font-size:14px;">Confirmación de cita</p>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:32px;">
+            <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hola, <strong>{{ patient.nombre }} {{ patient.apellido }}</strong> 👋</p>
+            <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Tu cita ha sido confirmada exitosamente. Aquí están los detalles:</p>
+
+            <!-- Cita card -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9ff;border-radius:12px;padding:0;">
+              <tr>
+                <td style="padding:20px;">
+                  <table width="100%">
+                    <tr>
+                      <td style="padding:8px 0;border-bottom:1px solid #e0f2fe;">
+                        <span style="color:#6b7280;font-size:13px;">📅 Fecha</span><br />
+                        <strong style="color:#0f172a;font-size:15px;">{{ fecha_str }}</strong>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:8px 0;border-bottom:1px solid #e0f2fe;">
+                        <span style="color:#6b7280;font-size:13px;">🕐 Hora</span><br />
+                        <strong style="color:#0f172a;font-size:15px;">{{ hora_str }}</strong>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:8px 0;border-bottom:1px solid #e0f2fe;">
+                        <span style="color:#6b7280;font-size:13px;">👨‍⚕️ Doctor</span><br />
+                        <strong style="color:#0f172a;font-size:15px;">{{ doctor.nombre }}</strong><br />
+                        <span style="color:#6b7280;font-size:13px;">{{ doctor.especialidad }}</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:8px 0;">
+                        <span style="color:#6b7280;font-size:13px;">📍 Lugar</span><br />
+                        <strong style="color:#0f172a;font-size:15px;">{{ clinic.nombre }}</strong><br />
+                        <span style="color:#6b7280;font-size:13px;">{{ clinic.direccion }}</span><br />
+                        <span style="color:#6b7280;font-size:13px;">{{ clinic.telefono }}</span>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:24px 0 0;color:#6b7280;font-size:13px;text-align:center;">
+              Si necesitas reagendar o cancelar, ingresa a tu cuenta en el sistema.<br />
+              Horario de atención: {{ clinic.horario }}
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f8fafc;padding:16px;text-align:center;border-top:1px solid #e2e8f0;">
+            <p style="margin:0;color:#94a3b8;font-size:12px;">{{ clinic.nombre }} · {{ clinic.email }}</p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

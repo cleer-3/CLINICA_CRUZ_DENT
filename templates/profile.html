@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Mi Perfil — Dental Sonrisa{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+  <div class="page-header">
+    <h1 class="page-title">Mi Perfil</h1>
+  </div>
+
+  <!-- Info básica (solo lectura) -->
+  <div class="profile-info-card">
+    <div class="profile-avatar-big">{{ current_user.nombre[0] }}{{ current_user.apellido[0] }}</div>
+    <div class="profile-basic">
+      <p class="profile-name">{{ current_user.nombre }} {{ current_user.apellido }}</p>
+      <p class="profile-dni">DNI: {{ current_user.dni }}</p>
+    </div>
+  </div>
+
+  <!-- Pestañas de perfil -->
+  <div class="profile-tabs">
+    <button class="profile-tab active" id="tab-datos" onclick="showTab('datos')">✏️ Datos personales</button>
+    <button class="profile-tab" id="tab-pw" onclick="showTab('pw')">🔒 Contraseña</button>
+  </div>
+
+  <!-- ── Formulario: Datos personales ── -->
+  <div class="profile-section" id="section-datos">
+    <form method="POST" action="{{ url_for('profile') }}" class="profile-form" novalidate>
+      <input type="hidden" name="action" value="update_profile" />
+
+      <div class="form-group">
+        <label for="correo" class="form-label">Correo electrónico</label>
+        <div class="input-wrapper">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="correo" name="correo" class="form-input"
+                 value="{{ current_user.correo }}" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="celular" class="form-label">Nro. celular</label>
+        <div class="input-wrapper">
+          <span class="input-icon">📱</span>
+          <input type="tel" id="celular" name="celular" class="form-input"
+                 value="{{ current_user.celular or '' }}"
+                 placeholder="Ej: 987654321" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="direccion" class="form-label">Dirección</label>
+        <div class="input-wrapper">
+          <span class="input-icon">📍</span>
+          <input type="text" id="direccion" name="direccion" class="form-input"
+                 value="{{ current_user.direccion or '' }}"
+                 placeholder="Ej: Av. Primavera 123, Lima" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">
+        💾 Guardar cambios
+      </button>
+    </form>
+  </div>
+
+  <!-- ── Formulario: Cambiar contraseña ── -->
+  <div class="profile-section hidden" id="section-pw">
+    <form method="POST" action="{{ url_for('profile') }}" class="profile-form" novalidate id="pw-form">
+      <input type="hidden" name="action" value="change_password" />
+
+      <div class="form-group">
+        <label for="pw_actual" class="form-label">Contraseña actual</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="pw_actual" name="pw_actual" class="form-input"
+                 placeholder="Tu contraseña actual" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="pw_nueva" class="form-label">Nueva contraseña</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔑</span>
+          <input type="password" id="pw_nueva" name="pw_nueva" class="form-input"
+                 placeholder="Mínimo 6 caracteres" required minlength="6" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="pw_confirmar" class="form-label">Confirmar nueva contraseña</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔑</span>
+          <input type="password" id="pw_confirmar" name="pw_confirmar" class="form-input"
+                 placeholder="Repite la nueva contraseña" required />
+        </div>
+        <p class="field-hint" id="pw-match-hint"></p>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="pw-submit-btn">
+        🔒 Cambiar contraseña
+      </button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(tab) {
+  document.getElementById('section-datos').classList.add('hidden');
+  document.getElementById('section-pw').classList.add('hidden');
+  document.getElementById('tab-datos').classList.remove('active');
+  document.getElementById('tab-pw').classList.remove('active');
+
+  document.getElementById(`section-${tab}`).classList.remove('hidden');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+}
+
+// Validación en tiempo real de contraseñas
+const pwNueva = document.getElementById('pw_nueva');
+const pwConfirmar = document.getElementById('pw_confirmar');
+const hint = document.getElementById('pw-match-hint');
+
+function checkPwMatch() {
+  if (!pwConfirmar.value) { hint.textContent = ''; return; }
+  if (pwNueva.value === pwConfirmar.value) {
+    hint.textContent = '✅ Las contraseñas coinciden';
+    hint.style.color = 'var(--color-success)';
+  } else {
+    hint.textContent = '❌ Las contraseñas no coinciden';
+    hint.style.color = 'var(--color-danger)';
+  }
+}
+pwNueva.addEventListener('input', checkPwMatch);
+pwConfirmar.addEventListener('input', checkPwMatch);
+</script>
+{% endblock %}
