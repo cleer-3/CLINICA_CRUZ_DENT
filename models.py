@@ -27,7 +27,7 @@ class Doctor(db.Model):
     especialidad = db.Column(db.String(100), nullable=False)
     clinic_id = db.Column(db.Integer, db.ForeignKey('clinic.id'), nullable=False)
 
-    appointments = db.relationship('Appointment', backref='doctor', lazy=True)
+    appointments = db.relationship('Appointment', backref=db.backref('doctor', lazy='joined'), lazy=True)
     slots = db.relationship('AvailableSlot', backref='doctor', lazy=True)
 
 
@@ -44,7 +44,7 @@ class Patient(UserMixin, db.Model):
     password_hash = db.Column(db.String(200), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    appointments = db.relationship('Appointment', backref='patient', lazy=True)
+    appointments = db.relationship('Appointment', backref=db.backref('patient', lazy='joined'), lazy=True)
 
 
 class Appointment(db.Model):

@@ -1,6 +1,20 @@
-# Archivos de credenciales sensibles
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Carpetas de dependencias
+node_modules/
+
+# Archivos de caché
+__pycache__/
+*.pyc
+
+# Variables de entorno y secretos (IMPORTANTE)
+.env
 serviceAccountKey.json
 
-# Carpetas o archivos comunes a ignorar (opcional)
-node_modules/
-.env
+# Bases de datos locales
+instance/
+*.db
+*.sqlite3

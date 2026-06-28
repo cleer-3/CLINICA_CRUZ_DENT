@@ -100,7 +100,7 @@ def email_cita_confirmada(patient: Patient, appointment: Appointment):
     html = render_template('email_confirmacion.html', patient=patient,
                            appointment=appointment, doctor=doctor,
                            clinic=clinic, fecha_str=fecha_str, hora_str=hora_str)
-    send_email("Cita confirmada - Clinica Dental Sonrisa", patient.correo, html)
+    send_email("Cita confirmada - Clinica Cruz Dent", patient.correo, html)
 
 
 def email_cita_cancelada(patient: Patient, appointment: Appointment):
@@ -111,7 +111,7 @@ def email_cita_cancelada(patient: Patient, appointment: Appointment):
     html = render_template('email_cancelacion.html', patient=patient,
                            appointment=appointment, doctor=doctor,
                            clinic=clinic, fecha_str=fecha_str, hora_str=hora_str)
-    send_email("Cita cancelada - Clinica Dental Sonrisa", patient.correo, html)
+    send_email("Cita cancelada - Clinica Cruz Dent", patient.correo, html)
 
 
 # ─── Helper: sincronizar cita con Firebase ─────────────────────────────────────
