@@ -1,0 +1,6 @@
+# Archivos de credenciales sensibles
+serviceAccountKey.json
+
+# Carpetas o archivos comunes a ignorar (opcional)
+node_modules/
+.env
